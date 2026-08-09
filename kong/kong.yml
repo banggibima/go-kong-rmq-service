@@ -1,0 +1,33 @@
+_format_version: "3.0"
+
+services:
+  - name: kong-rmq-service
+    url: http://app:8080
+    routes:
+      - name: kong-rmq-service-route
+        paths:
+          - /micro/kong-rmq-service
+        strip_path: false
+    plugins:
+      - name: correlation-id
+        config:
+          header_name: X-Request-Id
+          generator: uuid
+          echo_downstream: true
+      - name: rate-limiting
+        config:
+          minute: 60
+          policy: local
+      - name: request-transformer
+        config:
+          add:
+            headers:
+              - "X-Authenticated-Userid:kong-gateway"
+
+  - name: kong-rmq-service-health
+    url: http://app:8080
+    routes:
+      - name: kong-rmq-service-health-route
+        paths:
+          - /healthz
+        strip_path: false
