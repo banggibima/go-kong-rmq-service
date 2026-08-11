@@ -7,6 +7,7 @@ type ExampleUsecase interface {
 	Create(ctx context.Context, req CreateExampleRequest) (*Example, error)
 	GetByID(ctx context.Context, id uint64) (*Example, error)
 	List(ctx context.Context, limit, offset int) ([]Example, error)
+	HandleExampleCreated(ctx context.Context, event ExampleCreatedEvent) error
 }
 
 // ExampleMySQLRepository adalah kontrak akses data MySQL yang dipakai oleh usecase layer.

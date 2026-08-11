@@ -10,8 +10,9 @@ import (
 )
 
 // StartExampleConsumer men-consume queue "example.created" dan memproses
-// event secara async. Dijalankan sebagai goroutine terpisah dari HTTP server.
-func StartExampleConsumer(ch *amqp.Channel, queueName string) {
+// event secara async lewat usecase. Dijalankan sebagai goroutine terpisah
+// dari HTTP server.
+func StartExampleConsumer(ch *amqp.Channel, queueName string, uc example_domain.ExampleUsecase) {
 	msgs, err := ch.Consume(
 		queueName,
 		"",    // consumer tag
@@ -36,12 +37,13 @@ func StartExampleConsumer(ch *amqp.Channel, queueName string) {
 			continue
 		}
 
-		// TODO: proses event sesuai kebutuhan bisnis, misal kirim notifikasi,
-		// update read-model, sinkron ke service lain, dll.
-		logger.Info(context.Background(), "event example.created diterima", map[string]interface{}{
-			"example_id": event.ID,
-			"name":       event.Name,
-		})
+		if err := uc.HandleExampleCreated(context.Background(), event); err != nil {
+			logger.Error(context.Background(), "gagal proses event, di-nack", err, map[string]interface{}{
+				"example_id": event.ID,
+			})
+			_ = msg.Nack(false, false)
+			continue
+		}
 
 		_ = msg.Ack(false)
 	}

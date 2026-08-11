@@ -7,7 +7,6 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/banggibima/kong-rmq-service/app/domain/example_domain"
-	"github.com/banggibima/kong-rmq-service/app/features/example/usecase"
 	"github.com/banggibima/kong-rmq-service/pkg/logger"
 	"github.com/banggibima/kong-rmq-service/pkg/response"
 )
@@ -62,7 +61,7 @@ func (h *ExampleHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 
 	entity, err := h.usecase.GetByID(r.Context(), id)
 	if err != nil {
-		if err == usecase.ErrNotFound {
+		if err == example_domain.ErrNotFound {
 			response.NotFound(w, "data tidak ditemukan")
 			return
 		}

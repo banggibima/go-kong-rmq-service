@@ -2,14 +2,10 @@ package usecase
 
 import (
 	"context"
-	"errors"
-	"time"
 
 	"github.com/banggibima/kong-rmq-service/app/domain/example_domain"
 	"github.com/banggibima/kong-rmq-service/pkg/logger"
 )
-
-var ErrNotFound = errors.New("data tidak ditemukan")
 
 type exampleUsecase struct {
 	mysqlRepo example_domain.ExampleMySQLRepository
@@ -77,7 +73,7 @@ func (u *exampleUsecase) GetByID(ctx context.Context, id uint64) (*example_domai
 		return nil, err
 	}
 	if entity == nil {
-		return nil, ErrNotFound
+		return nil, example_domain.ErrNotFound
 	}
 
 	if err := u.cacheRepo.Set(ctx, entity); err != nil {
@@ -97,4 +93,14 @@ func (u *exampleUsecase) List(ctx context.Context, limit, offset int) ([]example
 	return u.mysqlRepo.FindAll(ctx, limit, offset)
 }
 
-var _ = time.Now // placeholder guard kalau nanti butuh timestamp tambahan
+// HandleExampleCreated memproses event "example.created" dari RabbitMQ.
+// Dipanggil oleh delivery/consumer setelah pesan berhasil di-unmarshal.
+func (u *exampleUsecase) HandleExampleCreated(ctx context.Context, event example_domain.ExampleCreatedEvent) error {
+	// TODO: proses event sesuai kebutuhan bisnis, misal kirim notifikasi,
+	// update read-model, sinkron ke service lain, dll.
+	logger.Info(ctx, "event example.created diterima", map[string]interface{}{
+		"example_id": event.ID,
+		"name":       event.Name,
+	})
+	return nil
+}

@@ -18,7 +18,6 @@ import (
 	rabbitmq_repo "github.com/banggibima/kong-rmq-service/app/features/example/repository/rabbitmq"
 	redis_repo "github.com/banggibima/kong-rmq-service/app/features/example/repository/redis"
 	"github.com/banggibima/kong-rmq-service/app/features/example/usecase"
-	"github.com/banggibima/kong-rmq-service/app/domain/example_domain"
 	"github.com/banggibima/kong-rmq-service/app/modules"
 	"github.com/banggibima/kong-rmq-service/pkg/logger"
 )
@@ -39,7 +38,7 @@ func main() {
 	}
 
 	// 2. Auto-migrate schema (untuk demo; di production biasanya pakai migration tool terpisah)
-	if err := modules.DB.AutoMigrate(&example_domain.Example{}); err != nil {
+	if err := modules.DB.AutoMigrate(&mysql_repo.ExampleModel{}); err != nil {
 		logger.Error(ctx, "gagal migrasi schema", err, nil)
 	}
 
@@ -56,7 +55,7 @@ func main() {
 	exampleHandler := http_delivery.NewExampleHandler(exampleUsecase)
 
 	// 4. Jalankan consumer RabbitMQ di goroutine terpisah
-	go consumer.StartExampleConsumer(modules.RmqCh, viper.GetString("rabbitmq.queue"))
+	go consumer.StartExampleConsumer(modules.RmqCh, viper.GetString("rabbitmq.queue"), exampleUsecase)
 
 	// 5. Setup router & routes
 	router := mux.NewRouter()

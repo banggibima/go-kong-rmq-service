@@ -1,19 +1,19 @@
 package example_domain
 
-import "time"
+import (
+	"errors"
+	"time"
+)
+
+var ErrNotFound = errors.New("data tidak ditemukan")
 
 // Example adalah entity utama fitur contoh ini.
-// Tabel: examples
 type Example struct {
-	ID        uint64    `json:"id" gorm:"primaryKey;autoIncrement"`
-	Name      string    `json:"name" gorm:"column:name;type:varchar(100);not null"`
-	Status    string    `json:"status" gorm:"column:status;type:varchar(20);not null;default:ACTIVE"`
-	CreatedAt time.Time `json:"created_at" gorm:"column:created_at;autoCreateTime"`
-	UpdatedAt time.Time `json:"updated_at" gorm:"column:updated_at;autoUpdateTime"`
-}
-
-func (Example) TableName() string {
-	return "examples"
+	ID        uint64    `json:"id"`
+	Name      string    `json:"name"`
+	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // CreateExampleRequest adalah payload untuk POST /example

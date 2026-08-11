@@ -4,20 +4,24 @@ services:
     build: .
     container_name: kong-rmq-service
     depends_on:
-      - mysql
-      - redis
-      - rabbitmq
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
     environment:
       - TZ=Asia/Jakarta
+      - CONFIG_PATH=config/env.local.json
     ports:
       - "8080:8080" # dibuka juga untuk debug langsung, di production cukup lewat Kong
     networks:
-      - backend
+      - kong-rmq-service-backend
 
   # ---------- Kong API Gateway (DB-less mode) ----------
   kong:
     image: kong:3.9.3
-    container_name: kong
+    container_name: kong-rmq-service-kong
     depends_on:
       - app
     environment:
@@ -34,45 +38,51 @@ services:
       - "8000:8000" # proxy (public entrypoint)
       - "8001:8001" # admin api
     networks:
-      - backend
+      - kong-rmq-service-backend
 
   # ---------- MySQL ----------
   mysql:
     image: mysql:9.7.2
-    container_name: mysql
+    container_name: kong-rmq-service-mysql
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: kong_rmq_service
     ports:
       - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
     volumes:
-      - mysql_data:/var/lib/mysql
+      - kong-rmq-service-mysql-data:/var/lib/mysql
     networks:
-      - backend
+      - kong-rmq-service-backend
 
   # ---------- Redis ----------
   redis:
     image: redis:8.10.0
-    container_name: redis
+    container_name: kong-rmq-service-redis
     ports:
       - "6379:6379"
     networks:
-      - backend
+      - kong-rmq-service-backend
 
   # ---------- RabbitMQ (dengan management UI) ----------
   rabbitmq:
     image: rabbitmq:4.3.4-management
-    container_name: rabbitmq
+    container_name: kong-rmq-service-rabbitmq
     ports:
       - "5672:5672"   # AMQP
       - "15672:15672" # Management UI
     networks:
-      - backend
+      - kong-rmq-service-backend
 
   # ---------- Elasticsearch (backend untuk Kibana) ----------
   elasticsearch:
     image: elasticsearch:9.4.4
-    container_name: elasticsearch
+    container_name: kong-rmq-service-elasticsearch
     environment:
       - discovery.type=single-node
       - xpack.security.enabled=false
@@ -80,14 +90,14 @@ services:
     ports:
       - "9200:9200"
     volumes:
-      - es_data:/usr/share/elasticsearch/data
+      - kong-rmq-service-es-data:/usr/share/elasticsearch/data
     networks:
-      - backend
+      - kong-rmq-service-backend
 
   # ---------- Kibana ----------
   kibana:
     image: kibana:9.4.4
-    container_name: kibana
+    container_name: kong-rmq-service-kibana
     depends_on:
       - elasticsearch
     environment:
@@ -95,12 +105,12 @@ services:
     ports:
       - "5601:5601"
     networks:
-      - backend
+      - kong-rmq-service-backend
 
   # ---------- Filebeat: tarik log JSON container "app" ke Elasticsearch ----------
   filebeat:
-    image: filebeat:9.4.4
-    container_name: filebeat
+    image: elastic/filebeat:9.4.4
+    container_name: kong-rmq-service-filebeat
     user: root
     depends_on:
       - elasticsearch
@@ -110,12 +120,12 @@ services:
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
-      - backend
+      - kong-rmq-service-backend
 
 networks:
-  backend:
+  kong-rmq-service-backend:
     driver: bridge
 
 volumes:
-  mysql_data:
-  es_data:
+  kong-rmq-service-mysql-data:
+  kong-rmq-service-es-data:
